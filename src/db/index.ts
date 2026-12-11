@@ -1,14 +1,11 @@
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import Database from "better-sqlite3";
 import * as schema from "./schema";
+import fs from "fs";
+import os from "os";
 import path from "path";
 
-// Utilizando um caminho absoluto confiável no CWD do projeto
-const sqlite = new Database(path.resolve(process.cwd(), "sqlite.db"));
-
-// Enable WAL mode for better concurrency and auto-initialize tables if missing
-sqlite.pragma("journal_mode = WAL");
-sqlite.exec(`
+const INIT_SQL = `
   CREATE TABLE IF NOT EXISTS movie_views (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     movie_id TEXT NOT NULL UNIQUE,
@@ -35,6 +32,31 @@ sqlite.exec(`
 
   CREATE UNIQUE INDEX IF NOT EXISTS user_media_unique
     ON user_favorites (user_email, media_id, media_type);
-`);
+`;
+
+function openDatabase(): Database.Database {
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  const localPath = path.resolve(process.cwd(), "sqlite.db");
+  const dbPath = isServerless ? path.join(os.tmpdir(), "sqlite.db") : localPath;
+
+  try {
+    if (isServerless && !fs.existsSync(dbPath) && fs.existsSync(localPath)) {
+      fs.copyFileSync(localPath, dbPath);
+    }
+    const instance = new Database(dbPath);
+    if (!isServerless) {
+      instance.pragma("journal_mode = WAL");
+    }
+    instance.exec(INIT_SQL);
+    return instance;
+  } catch (err) {
+    console.error("Falha ao abrir SQLite em disco, usando fallback em memória:", err);
+    const mem = new Database(":memory:");
+    mem.exec(INIT_SQL);
+    return mem;
+  }
+}
+
+const sqlite = openDatabase();
 
 export const db = drizzle(sqlite, { schema });
