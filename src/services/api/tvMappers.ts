@@ -1,5 +1,5 @@
-import type { TmdbCredits, TmdbTVShow, TmdbVideo, TVShow } from "./types";
-import { backdropUrl, posterUrl } from "./images";
+import type { TmdbCredits, TmdbImage, TmdbTVShow, TmdbVideo, TVShow } from "./types";
+import { backdropUrl, posterUrl, selectTopBackdrops } from "./images";
 
 export function mapTmdbTV(
   m: TmdbTVShow,
@@ -7,6 +7,9 @@ export function mapTmdbTV(
     genreMap?: Record<number, string>;
     videos?: TmdbVideo[];
     credits?: TmdbCredits;
+    backdrops?: TmdbImage[];
+    imdbId?: string;
+    omdb?: import("./omdb").OmdbRatings | null;
   } = {},
 ): TVShow {
   const genres =
@@ -41,11 +44,14 @@ export function mapTmdbTV(
     title: m.name || m.original_name || "Sem título",
     poster: posterUrl(m.poster_path),
     backdrop: backdropUrl(m.backdrop_path),
+    backdrops: selectTopBackdrops(m.backdrop_path, opts.backdrops, 3),
     year: m.first_air_date ? Number(m.first_air_date.slice(0, 4)) : 0,
     rating: Math.round(m.vote_average * 10) / 10,
     genres,
     synopsis: m.overview || "Sinopse não disponível.",
     trailerKey: trailer?.key,
+    imdbId: opts.imdbId,
+    omdb: opts.omdb ?? null,
     totalSeasons: m.number_of_seasons ?? 0,
     totalEpisodes: m.number_of_episodes ?? 0,
     status: m.status ?? "",

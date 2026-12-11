@@ -29,6 +29,9 @@ import type { Movie } from "@/services/api/types";
 import { useServerFn } from "@tanstack/react-start";
 import { incrementView } from "@/services/dbService";
 import { ReviewsSection } from "@/components/ReviewsSection";
+import { BackdropSlideshow } from "@/components/BackdropSlideshow";
+import { BackButton } from "@/components/BackButton";
+import { ExternalRatingsBar } from "@/components/ExternalRatingsBar";
 
 export const Route = createFileRoute("/movie/$id")({
   head: () => ({
@@ -120,28 +123,15 @@ function MoviePage() {
 
   return (
     <article>
-      {/* Cinematic backdrop */}
-      <section className="relative h-[80vh] min-h-[560px] w-full overflow-hidden">
-        <motion.img
-          initial={{ scale: 1.08 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-          src={movie.backdrop}
-          alt={movie.title}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/30" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-transparent to-transparent" />
+      {/* Cinematic backdrop slideshow */}
+      <BackdropSlideshow
+        images={movie.backdrops?.length ? movie.backdrops : [movie.backdrop]}
+        alt={movie.title}
+      >
+        <BackButton className="absolute top-24 left-6 sm:left-12 z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full glass hover:bg-foreground/10 transition-colors text-sm cursor-pointer" />
+      </BackdropSlideshow>
 
-        <Link
-          to="/"
-          className="absolute top-24 left-6 sm:left-12 inline-flex items-center gap-2 px-4 py-2 rounded-full glass hover:bg-foreground/10 transition-colors text-sm"
-        >
-          <ArrowLeft className="w-4 h-4" /> Voltar
-        </Link>
-      </section>
-
-      <div className="relative z-10 -mt-64 sm:-mt-80 max-w-screen-xl mx-auto px-4 sm:px-12">
+      <div className="relative z-10 -mt-[56vh] sm:-mt-[58vh] lg:-mt-[55vh] max-w-screen-xl mx-auto px-4 sm:px-12">
         <div className="grid lg:grid-cols-[280px_1fr] gap-8 lg:gap-12">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -184,6 +174,8 @@ function MoviePage() {
                 </Link>
               ))}
             </div>
+
+            <ExternalRatingsBar omdb={movie.omdb} />
 
             <p className="mt-6 text-base sm:text-lg text-foreground/85 max-w-3xl leading-relaxed">
               {movie.synopsis}

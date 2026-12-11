@@ -118,7 +118,12 @@ export const deleteReview = createServerFn({ method: "POST" })
 
 export const toggleDbFavorite = createServerFn({ method: "POST" })
   .inputValidator(
-    (data: { mediaId: string; mediaType: "movie" | "tv"; userEmail: string }) => data,
+    (data: {
+      mediaId: string;
+      mediaType: "movie" | "tv";
+      userEmail: string;
+      desiredState?: boolean;
+    }) => data,
   )
   .handler(async ({ data }) => {
     try {
@@ -135,19 +140,24 @@ export const toggleDbFavorite = createServerFn({ method: "POST" })
         )
         .get();
 
-      if (existing) {
-        db.delete(userFavorites)
-          .where(eq(userFavorites.id, existing.id))
-          .run();
+      const shouldBeFavorited =
+        typeof data.desiredState === "boolean" ? data.desiredState : !existing;
+
+      if (!shouldBeFavorited) {
+        if (existing) {
+          db.delete(userFavorites).where(eq(userFavorites.id, existing.id)).run();
+        }
         return { success: true, favorited: false };
       } else {
-        db.insert(userFavorites)
-          .values({
-            userEmail: email,
-            mediaId: data.mediaId,
-            mediaType: data.mediaType,
-          })
-          .run();
+        if (!existing) {
+          db.insert(userFavorites)
+            .values({
+              userEmail: email,
+              mediaId: data.mediaId,
+              mediaType: data.mediaType,
+            })
+            .run();
+        }
         return { success: true, favorited: true };
       }
     } catch (error) {

@@ -132,6 +132,19 @@ body {
     transform: translateZ(0);
     contain: strict;
   }
+
+  /* Subtle cinematic film grain texture */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    transform: translateZ(0);
+    contain: strict;
+  }
 }
 
 @layer utilities {
@@ -233,4 +246,122 @@ body {
 }
 .animate-pulse-glow {
   animation: pulse-glow 3s ease-in-out infinite;
+}
+
+/* Cinematic CSS effects (GPU-accelerated) */
+@keyframes ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0, -1%, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns 18s ease-out forwards;
+  will-change: transform;
+}
+
+.cinema-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    oklch(0.04 0 0 / 55%) 100%
+  );
+  pointer-events: none;
+}
+
+.cinema-card {
+  border: 1px solid oklch(1 0 0 / 7%);
+  transition:
+    transform 0.4s var(--transition-smooth),
+    border-color 0.35s ease,
+    box-shadow 0.4s var(--transition-smooth);
+  will-change: transform;
+}
+
+.cinema-card:hover {
+  transform: translateY(-6px);
+  border-color: oklch(1 0 0 / 26%);
+  box-shadow:
+    0 24px 48px -14px oklch(0 0 0 / 85%),
+    0 0 28px -6px oklch(0.95 0 0 / 16%);
+}
+
+/* Specular diagonal glass sheen on card hover */
+.card-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -40% -80%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    oklch(1 0 0 / 14%) 50%,
+    transparent 62%
+  );
+  transform: translateX(-110%) rotate(8deg);
+  transition: transform 0.75s var(--transition-smooth);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.group:hover .card-sheen::after,
+.card-sheen:hover::after {
+  transform: translateX(110%) rotate(8deg);
+}
+
+/* Shine reflection sweep on primary CTA buttons */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    oklch(1 0 0 / 32%),
+    transparent
+  );
+  transform: skewX(-22deg);
+  transition: left 0.65s var(--transition-smooth);
+  pointer-events: none;
+}
+
+.btn-shine:hover::before {
+  left: 150%;
+}
+
+/* Subtle crimson cinema neon glow */
+.cinema-red-glow {
+  text-shadow:
+    0 0 18px rgb(239 68 68 / 45%),
+    0 0 36px rgb(220 38 38 / 25%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-float,
+  .animate-pulse-glow {
+    animation: none;
+  }
+  .cinema-card:hover {
+    transform: none;
+  }
+  .card-sheen::after,
+  .btn-shine::before {
+    display: none;
+  }
 }

@@ -1,11 +1,11 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
 import type { MediaItem } from "@/services/api/types";
 import { MovieCard } from "./MovieCard";
 
 interface Props {
-  title: string;
+  title: ReactNode;
   movies: MediaItem[];
   size?: "sm" | "md" | "lg";
 }

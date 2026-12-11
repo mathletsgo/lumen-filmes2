@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { HeroBanner } from "@/components/HeroBanner";
 import { MovieRow } from "@/components/MovieRow";
@@ -44,6 +44,17 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
+const BLOCKED_HERO_GENRES = new Set(["news", "notícias", "talk", "reality", "soap", "novela"]);
+
+function isValidHeroItem(item: { synopsis?: string; genres?: string[] }): boolean {
+  const text = item.synopsis?.trim();
+  if (!text || text === "Sinopse não disponível.") return false;
+  if (item.genres?.some((g) => BLOCKED_HERO_GENRES.has(g.toLowerCase()))) return false;
+  return true;
+}
+
+let cachedFeatured: MediaItem[] | null = null;
+
 function Index() {
   const trending = useTrending();
   const popular = usePopular();
@@ -56,48 +67,37 @@ function Index() {
   const popularTV = usePopularTV();
   const animeTV = useTVAnime();
 
-  const [featured, setFeatured] = useState<MediaItem[]>([]);
-
-  useEffect(() => {
-    if (featured.length > 0) return;
-
-    const popularMovies = popular.data ?? [];
-    const nowPlayingMovies = nowPlaying.data ?? [];
-    const trendingMovies = trending.data ?? [];
-    const popularTVItems = popularTV.data ?? [];
-    const trendingTVItems = trendingTV.data ?? [];
+  const featured = useMemo<MediaItem[]>(() => {
+    if (cachedFeatured && cachedFeatured.length > 0) return cachedFeatured;
 
     const featuredPool = [
-      ...popularMovies,
-      ...nowPlayingMovies,
-      ...trendingMovies,
-      ...popularTVItems,
-      ...trendingTVItems,
+      ...(popular.data ?? []),
+      ...(nowPlaying.data ?? []),
+      ...(trending.data ?? []),
+      ...(popularTV.data ?? []),
+      ...(trendingTV.data ?? []),
     ];
 
-    if (featuredPool.length === 0) return;
+    if (featuredPool.length === 0) return [];
 
-    // Deduplicate by type and id
+    // Deduplicate by type and id, exclude items without synopsis or non-scripted broadcasts
     const uniquePool = Array.from(
-      new Map(featuredPool.map((item) => [`${item.type}-${item.id}`, item])).values()
-    );
+      new Map(featuredPool.map((item) => [`${item.type}-${item.id}`, item])).values(),
+    ).filter(isValidHeroItem);
+
+    if (uniquePool.length === 0) return [];
 
     const ratedMovies = uniquePool.filter((item) => item.rating >= 6);
     const poolToUse = ratedMovies.length >= 4 ? ratedMovies : uniquePool;
 
-    setFeatured(toMediaItems(shuffleArray(poolToUse).slice(0, 10)));
-  }, [
-    popular.data,
-    nowPlaying.data,
-    trending.data,
-    popularTV.data,
-    trendingTV.data,
-    featured.length,
-  ]);
+    const result = toMediaItems(shuffleArray(poolToUse).slice(0, 10));
+    cachedFeatured = result;
+    return result;
+  }, [popular.data, nowPlaying.data, trending.data, popularTV.data, trendingTV.data]);
 
   return (
     <div className="pb-10">
-      {featured.length === 0 && popular.isLoading && nowPlaying.isLoading ? (
+      {featured.length === 0 ? (
         <HeroSkeleton />
       ) : (
         <HeroBanner movies={featured} />
@@ -132,9 +132,22 @@ function Index() {
 
 
         {unreleased.isLoading ? (
-          <MovieRowSkeleton title="Em breve nos cinemas" />
+          <MovieRowSkeleton
+            title={
+              <>
+                Em breve nos <span className="text-red-500 cinema-red-glow">cinemas</span>
+              </>
+            }
+          />
         ) : unreleased.data && unreleased.data.length > 0 ? (
-          <MovieRow title="Em breve nos cinemas" movies={toMediaItems(unreleased.data)} />
+          <MovieRow
+            title={
+              <>
+                Em breve nos <span className="text-red-500 cinema-red-glow">cinemas</span>
+              </>
+            }
+            movies={toMediaItems(unreleased.data)}
+          />
         ) : null}
 
         {topRated.isLoading ? (

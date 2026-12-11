@@ -6,6 +6,7 @@ import type {
   Person,
   TmdbCredits,
   TmdbGenre,
+  TmdbImagesResponse,
   TmdbMovie,
   TmdbPaginated,
   TmdbPerson,
@@ -46,6 +47,7 @@ export async function getPeopleByIds(ids: number[]): Promise<TmdbPerson[]> {
 }
 import { mapTmdbMovie } from "./mappers";
 import { getCertification } from "./certifications";
+import { getOmdbByImdbId } from "./omdb";
 
 export const ANIME_GENRE_ID = 210024;
 export const ADULT_GENRE_ID = 181818;
@@ -233,13 +235,41 @@ export async function searchMulti(query: string, page = 1): Promise<import("./ty
 }
 
 export async function getMovieDetails(id: string | number): Promise<Movie> {
-  const [movie, videos, credits, certification] = await Promise.all([
+  const [movie, videos, credits, certification, images, externalIds] = await Promise.all([
     tmdbFetch<TmdbMovie>(`/movie/${id}`),
     tmdbFetch<{ results: TmdbVideo[] }>(`/movie/${id}/videos`),
     tmdbFetch<TmdbCredits>(`/movie/${id}/credits`),
     getCertification(id),
+    tmdbFetch<TmdbImagesResponse>(`/movie/${id}/images`, {
+      include_image_language: "null,en,pt",
+    }).catch(() => ({ backdrops: [] })),
+    tmdbFetch<{ imdb_id?: string | null }>(`/movie/${id}/external_ids`).catch(() => ({
+      imdb_id: null,
+    })),
   ]);
-  return mapTmdbMovie(movie, { videos: videos.results, credits, certification });
+  const imdbId = externalIds.imdb_id || undefined;
+  const omdb = imdbId ? await getOmdbByImdbId(imdbId) : null;
+  return mapTmdbMovie(movie, {
+    videos: videos.results,
+    credits,
+    certification,
+    backdrops: images.backdrops,
+    imdbId,
+    omdb,
+  });
+}
+
+export async function getMediaOmdbRatings(
+  id: string | number,
+  mediaType: "movie" | "tv",
+): Promise<import("./omdb").OmdbRatings | null> {
+  try {
+    const ext = await tmdbFetch<{ imdb_id?: string | null }>(`/${mediaType}/${id}/external_ids`);
+    if (!ext?.imdb_id) return null;
+    return await getOmdbByImdbId(ext.imdb_id);
+  } catch {
+    return null;
+  }
 }
 
 export async function getSimilar(id: string | number): Promise<Movie[]> {

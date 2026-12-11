@@ -61,6 +61,21 @@ export interface TmdbGenre {
   name: string;
 }
 
+export interface TmdbImage {
+  file_path: string;
+  aspect_ratio: number;
+  width: number;
+  height: number;
+  iso_639_1: string | null;
+  vote_average: number;
+  vote_count: number;
+}
+
+export interface TmdbImagesResponse {
+  backdrops: TmdbImage[];
+  posters?: TmdbImage[];
+}
+
 export interface TmdbCollection {
   id: number;
   name: string;
@@ -77,6 +92,7 @@ export interface Movie {
   title: string;
   poster: string;
   backdrop: string;
+  backdrops?: string[];
   year: number;
   releaseDate?: string;
   duration?: string;
@@ -85,6 +101,8 @@ export interface Movie {
   synopsis: string;
   trailerKey?: string;
   certification?: string | null;
+  imdbId?: string;
+  omdb?: import("./omdb").OmdbRatings | null;
   collectionId?: number;
   collectionName?: string;
   cast: { id: number; name: string; role: string; photo?: string }[];

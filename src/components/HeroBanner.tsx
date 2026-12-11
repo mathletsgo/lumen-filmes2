@@ -12,8 +12,17 @@ interface Props {
   interval?: number;
 }
 
+const BLOCKED_GENRES = new Set(["news", "notícias", "talk", "reality", "soap", "novela"]);
+
 export function HeroBanner({ movies, interval = 7000 }: Props) {
-  const slides = movies.slice(0, 8);
+  const slides = movies
+    .filter((m) => {
+      const text = m.synopsis?.trim();
+      if (!text || text === "Sinopse não disponível.") return false;
+      if (m.genres?.some((g) => BLOCKED_GENRES.has(g.toLowerCase()))) return false;
+      return true;
+    })
+    .slice(0, 8);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -60,13 +69,13 @@ export function HeroBanner({ movies, interval = 7000 }: Props) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onPanEnd={handlePanEnd}
-      className="relative h-[65vh] min-h-[420px] sm:h-[85vh] sm:min-h-[640px] w-full overflow-hidden touch-pan-y select-none"
+      className="relative h-[75vh] min-h-[500px] sm:h-screen sm:min-h-[640px] w-full overflow-hidden touch-pan-y select-none"
     >
       {/* Backdrop crossfade */}
       <AnimatePresence mode="sync">
         <motion.div
           key={current.id}
-          initial={{ opacity: 0, scale: 1.05 }}
+          initial={{ opacity: 0, scale: 1.02 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ opacity: { duration: 0.8, ease: "easeOut" }, scale: { duration: 6, ease: "easeOut" } }}
@@ -78,12 +87,13 @@ export function HeroBanner({ movies, interval = 7000 }: Props) {
             width={1920}
             height={1080}
             decoding="async"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-top animate-ken-burns"
           />
         </motion.div>
       </AnimatePresence>
 
       {/* Overlays */}
+      <div className="absolute inset-0 cinema-vignette" />
       <div
         className="absolute inset-0"
         style={{ background: "linear-gradient(to right, hsl(var(--background)) 20%, transparent 100%)" }}
@@ -92,7 +102,7 @@ export function HeroBanner({ movies, interval = 7000 }: Props) {
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent pointer-events-none" />
 
       {/* Content */}
-      <div className="relative z-10 h-full flex items-end pb-20 sm:pb-32 px-6 sm:px-12 max-w-screen-2xl mx-auto">
+      <div className="relative z-10 h-full flex items-end pb-20 sm:pb-32 px-6 sm:px-20 lg:px-24 max-w-screen-2xl mx-auto">
         <AnimatePresence mode="wait">
           <SlideContent key={current.id} movie={current} />
         </AnimatePresence>
@@ -171,7 +181,7 @@ function SlideContent({ movie }: { movie: any }) {
         <Link
           to={detailPath}
           params={{ id: String(movie.id) }}
-          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-7 sm:py-3.5 rounded-full bg-primary/90 hover:bg-primary text-primary-foreground text-xs sm:text-base font-semibold shadow-lg hover:shadow-primary/30 transition-all duration-300"
+          className="btn-shine flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-7 sm:py-3.5 rounded-full bg-primary/90 hover:bg-primary text-primary-foreground text-xs sm:text-base font-semibold shadow-lg hover:shadow-primary/30 hover:scale-[1.03] transition-all duration-300"
         >
           <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
           Assistir agora

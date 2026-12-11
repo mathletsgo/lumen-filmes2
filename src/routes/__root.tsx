@@ -4,6 +4,7 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
@@ -11,6 +12,7 @@ import { Footer } from "@/components/Footer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { ChatBot } from "@/components/chat/ChatBot";
 import { AuthProvider } from "@/hooks/useAuth";
+import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 
@@ -83,7 +85,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
     links: [
-      { rel: "icon", href: "/favicon.ico" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=2" },
       { rel: "stylesheet", href: appCss }
     ],
   }),
@@ -108,6 +110,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isWallpaper = pathname === "/wallpaper";
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -116,8 +121,9 @@ function RootComponent() {
         <main className="relative">
           <Outlet />
         </main>
-        <Footer />
+        {!isWallpaper && <Footer />}
         <ChatBot />
+        <Toaster richColors position="bottom-right" theme="dark" />
       </AuthProvider>
     </QueryClientProvider>
   );

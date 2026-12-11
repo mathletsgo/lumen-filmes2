@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import { Skeleton } from "@/components/LoadingScreen";
 
-export function MovieRowSkeleton({ title }: { title?: string }) {
+export function MovieRowSkeleton({ title }: { title?: ReactNode }) {
   return (
     <section className="py-6">
       {title && (
@@ -29,7 +30,7 @@ export function MovieGridSkeleton({ count = 10 }: { count?: number }) {
 
 export function HeroSkeleton() {
   return (
-    <div className="relative h-[92vh] min-h-[640px] w-full overflow-hidden">
+    <div className="relative h-[75vh] min-h-[500px] sm:h-screen sm:min-h-[640px] w-full overflow-hidden">
       <Skeleton className="absolute inset-0 rounded-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
       <div className="relative z-10 h-full flex items-end pb-32 px-4 sm:px-12 max-w-screen-2xl mx-auto">

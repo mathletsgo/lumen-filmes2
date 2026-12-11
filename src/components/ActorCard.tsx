@@ -21,7 +21,7 @@ export function ActorCard({ person, index = 0 }: Props) {
       <Link
         to="/person/$id"
         params={{ id: String(person.id) }}
-        className="block relative aspect-[2/3] overflow-hidden rounded-2xl shadow-card"
+        className="block relative aspect-[2/3] overflow-hidden rounded-2xl shadow-card cinema-card card-sheen"
       >
         {person.profile_path ? (
           <img

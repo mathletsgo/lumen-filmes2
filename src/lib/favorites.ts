@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useServerFn } from "@tanstack/react-start";
 import { toggleDbFavorite, syncUserFavorites } from "@/services/dbService";
+import { toast } from "sonner";
 
 const KEY = "lumen_favorites_v2";
 const CHANNEL_NAME = "lumen_favorites_channel";
@@ -145,6 +146,7 @@ export function useFavorites() {
       // Instant optimistic local update
       const previous = readLocal();
       const exists = previous.some((x) => x.id === mediaId && x.type === type);
+      const desiredState = !exists;
       const next = exists
         ? previous.filter((x) => !(x.id === mediaId && x.type === type))
         : [...previous, { id: mediaId, type }];
@@ -152,6 +154,10 @@ export function useFavorites() {
       writeLocal(next);
       setItems(next);
       notifyChange();
+
+      if (user) {
+        toast.success(desiredState ? "Adicionado aos favoritos!" : "Removido dos favoritos.");
+      }
 
       // Async backend sync if authenticated
       requireAuth(async () => {
@@ -161,7 +167,12 @@ export function useFavorites() {
 
         try {
           const res = await toggleDbFavFn({
-            data: { mediaId, mediaType: type, userEmail: currentUser.email },
+            data: {
+              mediaId,
+              mediaType: type,
+              userEmail: currentUser.email,
+              desiredState,
+            },
           });
 
           if (!res?.success) {
@@ -169,6 +180,7 @@ export function useFavorites() {
             writeLocal(previous);
             setItems(previous);
             notifyChange();
+            toast.error("Não foi possível salvar nos favoritos.");
           }
         } catch (err) {
           console.error("Erro ao sincronizar alteração de favorito no servidor:", err);
@@ -176,6 +188,7 @@ export function useFavorites() {
           writeLocal(previous);
           setItems(previous);
           notifyChange();
+          toast.error("Erro ao sincronizar favoritos.");
         }
       });
     },

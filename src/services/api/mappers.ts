@@ -1,5 +1,5 @@
-import type { Movie, Person, TmdbCredits, TmdbMovie, TmdbPerson, TmdbVideo } from "./types";
-import { backdropUrl, posterUrl } from "./images";
+import type { Movie, Person, TmdbCredits, TmdbImage, TmdbMovie, TmdbPerson, TmdbVideo } from "./types";
+import { backdropUrl, posterUrl, selectTopBackdrops } from "./images";
 
 // ... (existing mockDownloads and formatDuration)
 
@@ -79,6 +79,9 @@ export function mapTmdbMovie(
     videos?: TmdbVideo[];
     credits?: TmdbCredits;
     certification?: string | null;
+    backdrops?: TmdbImage[];
+    imdbId?: string;
+    omdb?: import("./omdb").OmdbRatings | null;
   } = {},
 ): Movie {
   const genres =
@@ -113,6 +116,7 @@ export function mapTmdbMovie(
     title: m.title || m.original_title || "Sem título",
     poster: posterUrl(m.poster_path),
     backdrop: backdropUrl(m.backdrop_path),
+    backdrops: selectTopBackdrops(m.backdrop_path, opts.backdrops, 3),
     year: m.release_date ? Number(m.release_date.slice(0, 4)) : 0,
     releaseDate: m.release_date || "",
     duration: formatDuration(m.runtime),
@@ -121,6 +125,8 @@ export function mapTmdbMovie(
     synopsis: m.overview || "Sinopse não disponível.",
     trailerKey: trailer?.key,
     certification: opts.certification ?? null,
+    imdbId: opts.imdbId,
+    omdb: opts.omdb ?? null,
     collectionId: m.belongs_to_collection?.id,
     collectionName: m.belongs_to_collection?.name,
     cast,

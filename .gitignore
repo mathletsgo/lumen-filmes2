@@ -6,6 +6,7 @@
 
 # Local SQLite database (use Turso/PlanetScale in production)
 sqlite.db
+sqlite.db-*
 
 # Logs
 logs

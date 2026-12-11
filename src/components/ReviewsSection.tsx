@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Star, MessageSquare, Send, Trash2, ShieldAlert } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { addReview, deleteReview, getMovieStats } from "@/services/dbService";
@@ -41,6 +41,17 @@ export function ReviewsSection({ movieId }: { movieId: string }) {
     ? reviews.find((r) => r.authorEmail.toLowerCase().trim() === user.email.toLowerCase().trim())
     : null;
 
+  // Pre-fill form when user already has a review on this title
+  useEffect(() => {
+    if (myReview) {
+      setRating(myReview.rating);
+      setComment(myReview.comment || "");
+    } else {
+      setRating(0);
+      setComment("");
+    }
+  }, [myReview?.id, myReview?.rating, myReview?.comment, movieId]);
+
   const addReviewMutation = useMutation({
     mutationFn: (data: { rating: number; comment?: string }) =>
       addReviewFn({
@@ -55,8 +66,6 @@ export function ReviewsSection({ movieId }: { movieId: string }) {
     onSuccess: (res) => {
       if (res.success) {
         toast.success(myReview ? "Avaliação atualizada!" : "Avaliação enviada com sucesso!");
-        setRating(0);
-        setComment("");
         queryClient.invalidateQueries({ queryKey: ["movieStats", movieId] });
       } else {
         toast.error("Erro ao enviar avaliação.");
@@ -266,7 +275,7 @@ export function ReviewsSection({ movieId }: { movieId: string }) {
                       <button
                         onClick={() => handleDelete(rev.id)}
                         disabled={deleteReviewMutation.isPending}
-                        className="absolute top-3.5 right-3.5 w-7 h-7 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-destructive/20 transition-all cursor-pointer disabled:opacity-40"
+                        className="absolute top-3.5 right-3.5 w-7 h-7 grid place-items-center rounded-full opacity-70 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive/20 transition-all cursor-pointer disabled:opacity-40"
                         aria-label="Excluir"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-destructive" />

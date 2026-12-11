@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, MapPin, VenetianMask, Languages, Film, Tv } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getPersonDetails, getPersonCredits } from "@/services/api/person";
+import { BackButton } from "@/components/BackButton";
 
 export const Route = createFileRoute("/person/$id")({
   head: () => ({
@@ -75,12 +76,7 @@ function PersonPage() {
   return (
     <div className="pt-24 pb-16">
       <div className="max-w-screen-xl mx-auto px-4 sm:px-12">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass hover:bg-foreground/10 transition-colors text-sm mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" /> Voltar
-        </Link>
+        <BackButton className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass hover:bg-foreground/10 transition-colors text-sm mb-8 cursor-pointer" />
 
         <div className="grid lg:grid-cols-[280px_1fr] gap-8 lg:gap-12">
           <motion.div

@@ -2,6 +2,7 @@ import { tmdbFetch } from "./client";
 import type {
   TmdbCredits,
   TmdbGenre,
+  TmdbImagesResponse,
   TmdbPaginated,
   TmdbSeason,
   TmdbTVShow,
@@ -10,6 +11,7 @@ import type {
 } from "./types";
 import { mapTmdbTV } from "./tvMappers";
 import { ANIME_GENRE_ID, ADULT_GENRE_ID } from "./tmdb";
+import { getOmdbByImdbId } from "./omdb";
 
 let _tvGenreCache: Record<number, string> | null = null;
 let _tvGenreCachePromise: Promise<Record<number, string>> | null = null;
@@ -45,6 +47,9 @@ export async function getTVGenres(): Promise<TmdbGenre[]> {
   return genres;
 }
 
+// Exclude non-scripted TV broadcast genres (News, Talk, Reality, Soap)
+const EXCLUDED_TV_GENRE_IDS = new Set([10763, 10764, 10766, 10767]);
+
 async function listToTVShows(list: TmdbTVShow[]): Promise<TVShow[]> {
   const genreMap = await getTVGenreMap();
   const today = new Date();
@@ -52,6 +57,8 @@ async function listToTVShows(list: TmdbTVShow[]): Promise<TVShow[]> {
     .filter((m) => {
       const hasImagesAndTitle = !!m.poster_path && !!m.backdrop_path && !!(m.name || m.original_name);
       if (!hasImagesAndTitle) return false;
+      const ids = m.genre_ids ?? m.genres?.map((g) => g.id) ?? [];
+      if (ids.some((id) => EXCLUDED_TV_GENRE_IDS.has(id))) return false;
       const isUnreleased = m.first_air_date ? new Date(m.first_air_date) > today : false;
       return isUnreleased || m.vote_average > 0;
     })
@@ -74,12 +81,26 @@ export async function getTopRatedTV(page = 1): Promise<TVShow[]> {
 }
 
 export async function getTVDetails(id: string | number): Promise<TVShow> {
-  const [tv, videos, credits] = await Promise.all([
+  const [tv, videos, credits, images, externalIds] = await Promise.all([
     tmdbFetch<TmdbTVShow>(`/tv/${id}`),
     tmdbFetch<{ results: TmdbVideo[] }>(`/tv/${id}/videos`),
     tmdbFetch<TmdbCredits>(`/tv/${id}/credits`),
+    tmdbFetch<TmdbImagesResponse>(`/tv/${id}/images`, {
+      include_image_language: "null,en,pt",
+    }).catch(() => ({ backdrops: [] })),
+    tmdbFetch<{ imdb_id?: string | null }>(`/tv/${id}/external_ids`).catch(() => ({
+      imdb_id: null,
+    })),
   ]);
-  return mapTmdbTV(tv, { videos: videos.results, credits });
+  const imdbId = externalIds.imdb_id || undefined;
+  const omdb = imdbId ? await getOmdbByImdbId(imdbId) : null;
+  return mapTmdbTV(tv, {
+    videos: videos.results,
+    credits,
+    backdrops: images.backdrops,
+    imdbId,
+    omdb,
+  });
 }
 
 export async function getTVSeason(id: string | number, season: number): Promise<TmdbSeason> {
